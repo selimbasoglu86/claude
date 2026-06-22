@@ -1,0 +1,42 @@
+# === Gizli bilgiler / API anahtarları (ASLA commit edilmemeli) ===
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets.json
+
+# === Freqtrade kullanıcı verileri ===
+user_data/config.json
+user_data/*.json
+!user_data/config.example.json
+user_data/logs/
+user_data/backtest_results/
+user_data/data/
+user_data/plot/
+user_data/notebooks/
+user_data/hyperopt_results/
+user_data/models/
+*.sqlite
+*.sqlite-shp
+*.sqlite-wal
+*.sqlite-shm
+tradesv3.dryrun.sqlite
+tradesv3.sqlite
+
+# === Python ===
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# === Editör / OS ===
+.vscode/
+.idea/
+.DS_Store
+*.swp

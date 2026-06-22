@@ -1,0 +1,28 @@
+---
+# Freqtrade + Binance — Docker Compose kurulumu
+# Resmi imaj: https://github.com/freqtrade/freqtrade
+#
+# Çalıştırmadan önce:
+#   1) cp .env.example .env  ve API anahtarlarını doldurun (sadece gerçek işlem için)
+#   2) cp user_data/config.example.json user_data/config.json ve düzenleyin
+#   3) docker compose up -d
+services:
+  freqtrade:
+    image: freqtradeorg/freqtrade:stable
+    container_name: freqtrade
+    restart: unless-stopped
+    # Hyperopt/grafik için ek bağımlılıklar gerekiyorsa:
+    # image: freqtradeorg/freqtrade:stable_plot
+    volumes:
+      - "./user_data:/freqtrade/user_data"
+    # API/Web arayüzünü (FreqUI) localhost'ta yayınla
+    ports:
+      - "127.0.0.1:8080:8080"
+    env_file:
+      - .env
+    command: >
+      trade
+      --logfile /freqtrade/user_data/logs/freqtrade.log
+      --db-url sqlite:////freqtrade/user_data/tradesv3.sqlite
+      --config /freqtrade/user_data/config.json
+      --strategy SampleStrategy
