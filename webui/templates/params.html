@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <h3 style="margin-top:0">Strateji Parametreleri</h3>
+    <p class="note">Değişiklikleri kaydedip <b>“Botu Yeniden Başlat”</b> dediğinizde
+       yeni parametreler geçerli olur.</p>
+    {% if saved %}<p class="ok">✓ Kaydedildi. Geçerli olması için botu yeniden başlatın.</p>{% endif %}
+
+    <form method="post">
+        <div class="row2">
+            <div>
+                <label>Zaman dilimi (timeframe)</label>
+                <select name="timeframe">
+                    {% for tf in ['1m','3m','5m','15m','30m','1h','4h'] %}
+                    <option value="{{ tf }}" {{ 'selected' if params.get('timeframe')==tf }}>{{ tf }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label>Aynı anda max açık işlem</label>
+                <input type="number" name="max_open_trades" value="{{ params.get('max_open_trades','') }}">
+            </div>
+        </div>
+
+        <div class="row2">
+            <div>
+                <label>İşlem başına miktar (stake_amount, USDT)</label>
+                <input type="number" step="any" name="stake_amount" value="{{ params.get('stake_amount','') }}">
+            </div>
+            <div>
+                <label>Stoploss (örn -0.10 = %-10)</label>
+                <input type="number" step="any" name="stoploss" value="{{ params.get('stoploss','') }}">
+            </div>
+        </div>
+
+        <div class="row2">
+            <div>
+                <label>RSI periyodu</label>
+                <input type="number" name="rsi_period" value="{{ params.get('rsi_period','') }}">
+            </div>
+            <div>
+                <label>Alış RSI eşiği (buy_rsi)</label>
+                <input type="number" name="buy_rsi" value="{{ params.get('buy_rsi','') }}">
+            </div>
+        </div>
+
+        <div class="row2">
+            <div>
+                <label>Satış RSI eşiği (sell_rsi)</label>
+                <input type="number" name="sell_rsi" value="{{ params.get('sell_rsi','') }}">
+            </div>
+            <div></div>
+        </div>
+
+        <div class="row2">
+            <div>
+                <label>Hızlı EMA periyodu</label>
+                <input type="number" name="ema_fast_period" value="{{ params.get('ema_fast_period','') }}">
+            </div>
+            <div>
+                <label>Yavaş EMA periyodu</label>
+                <input type="number" name="ema_slow_period" value="{{ params.get('ema_slow_period','') }}">
+            </div>
+        </div>
+
+        <div class="row2">
+            <div>
+                <label>Trailing stop pozitif</label>
+                <input type="number" step="any" name="trailing_stop_positive" value="{{ params.get('trailing_stop_positive','') }}">
+            </div>
+            <div>
+                <label>Trailing stop pozitif offset</label>
+                <input type="number" step="any" name="trailing_stop_positive_offset" value="{{ params.get('trailing_stop_positive_offset','') }}">
+            </div>
+        </div>
+
+        <label style="margin-top:14px">
+            <input type="checkbox" name="trailing_stop" style="width:auto" {{ 'checked' if params.get('trailing_stop') }}>
+            Trailing stop aktif
+        </label>
+        <label>
+            <input type="checkbox" name="trailing_only_offset_is_reached" style="width:auto" {{ 'checked' if params.get('trailing_only_offset_is_reached') }}>
+            Sadece offset'e ulaşınca trailing
+        </label>
+
+        <label>ROI tablosu (JSON — dakika: oran)</label>
+        <textarea name="minimal_roi" rows="6">{{ roi_json }}</textarea>
+
+        <div style="margin-top:16px;">
+            <button type="submit">Kaydet</button>
+            <button type="button" class="secondary" onclick="restart()">Botu Yeniden Başlat</button>
+            <span id="rmsg" class="note"></span>
+        </div>
+    </form>
+</div>
+
+<script>
+async function restart(){
+    const m = document.getElementById('rmsg');
+    m.textContent = ' Yeniden başlatılıyor…';
+    const r = await fetch('/api/restart', {method:'POST'}).then(r=>r.json());
+    m.textContent = r.ok ? ' ✓ Bot yeniden başlatıldı.' : ' ✗ Hata: ' + r.output;
+    m.className = r.ok ? 'ok' : 'red';
+}
+</script>
+{% endblock %}

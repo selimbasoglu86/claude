@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <div class="grid">
+        <div class="stat"><div class="v" id="open">–</div><div class="l">Açık İşlem</div></div>
+        <div class="stat"><div class="v" id="closed">–</div><div class="l">Kapanan İşlem</div></div>
+        <div class="stat"><div class="v" id="profit">–</div><div class="l">Toplam K/Z (USDT)</div></div>
+        <div class="stat"><div class="v" id="winrate">–</div><div class="l">Kazanma Oranı</div></div>
+    </div>
+</div>
+
+<div class="card">
+    <h3 style="margin-top:0">Kümülatif Kâr/Zarar</h3>
+    <canvas id="equityChart" height="90"></canvas>
+</div>
+
+<div class="card">
+    <h3 style="margin-top:0">İşlemler <span class="note">(strateji: {{ strategy }})</span></h3>
+    <table>
+        <thead><tr>
+            <th>Çift</th><th>Durum</th><th>Açılış</th><th>Giriş Fiyatı</th>
+            <th>Çıkış Fiyatı</th><th>K/Z</th><th>Çıkış Nedeni</th>
+        </tr></thead>
+        <tbody id="tradesBody"><tr><td colspan="7" class="note">Yükleniyor…</td></tr></tbody>
+    </table>
+</div>
+
+<script>
+let chart;
+function fmt(n, d=4){ return n==null ? '–' : Number(n).toFixed(d); }
+
+async function load(){
+    const [sum, trades, eq] = await Promise.all([
+        fetch('/api/summary').then(r=>r.json()),
+        fetch('/api/trades').then(r=>r.json()),
+        fetch('/api/equity').then(r=>r.json()),
+    ]);
+
+    document.getElementById('open').textContent = sum.open_count;
+    document.getElementById('closed').textContent = sum.closed_count;
+    const p = document.getElementById('profit');
+    p.textContent = fmt(sum.total_profit_abs, 2);
+    p.className = 'v ' + (sum.total_profit_abs >= 0 ? 'green' : 'red');
+    document.getElementById('winrate').textContent = sum.win_rate + '%';
+
+    const body = document.getElementById('tradesBody');
+    if(!trades.length){ body.innerHTML = '<tr><td colspan="7" class="note">Henüz işlem yok.</td></tr>'; }
+    else {
+        body.innerHTML = trades.map(t=>{
+            const pnl = t.close_profit_abs;
+            const cls = (pnl||0) >= 0 ? 'green' : 'red';
+            const status = t.is_open
+                ? '<span class="badge open">AÇIK</span>'
+                : '<span class="badge closed">KAPALI</span>';
+            return `<tr>
+                <td>${t.pair}</td><td>${status}</td>
+                <td>${(t.open_date||'').slice(0,16)}</td>
+                <td>${fmt(t.open_rate)}</td>
+                <td>${t.close_rate!=null?fmt(t.close_rate):'–'}</td>
+                <td class="${cls}">${t.is_open?'–':fmt(pnl,2)}</td>
+                <td class="note">${t.exit_reason||''}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    const ctx = document.getElementById('equityChart');
+    const data = { labels: eq.map(e=>e.x.slice(5,16)),
+                   datasets:[{ label:'Kümülatif K/Z (USDT)', data: eq.map(e=>e.y),
+                   borderColor:'#26a69a', backgroundColor:'rgba(38,166,154,.15)',
+                   fill:true, tension:.25, pointRadius:0 }] };
+    if(chart){ chart.data = data; chart.update(); }
+    else { chart = new Chart(ctx, { type:'line', data,
+            options:{ plugins:{legend:{labels:{color:'#8a93a2'}}},
+            scales:{ x:{ticks:{color:'#8a93a2',maxTicksLimit:8}}, y:{ticks:{color:'#8a93a2'}} } } }); }
+}
+load();
+setInterval(load, 10000); // 10 saniyede bir yenile
+</script>
+{% endblock %}

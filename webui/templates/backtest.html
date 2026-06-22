@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <h3 style="margin-top:0">Backtest — Yükselen Coinler</h3>
+    <p class="note">
+        Binance'te son <b>N günde</b> belirlediğiniz <b>%</b> ve üzeri artan USDT coinleri bulunur,
+        <b>1 dakikalık</b> verileri indirilir ve mevcut strateji (<b>{{ strategy }}</b>) ile backtest edilir.
+    </p>
+
+    <div class="row2">
+        <div>
+            <label>Gün sayısı</label>
+            <input type="number" id="days" value="5">
+        </div>
+        <div>
+            <label>Min artış (%)</label>
+            <input type="number" id="threshold" value="50">
+        </div>
+    </div>
+    <div class="row2">
+        <div>
+            <label>Hacme göre taranacak çift sayısı</label>
+            <input type="number" id="top" value="200">
+        </div>
+        <div>
+            <label>Backtest'e alınacak max çift</label>
+            <input type="number" id="limit" value="30">
+        </div>
+    </div>
+
+    <div style="margin-top:16px">
+        <button id="runBtn" onclick="run()">Backtest'i Başlat</button>
+        <span id="status" class="note"></span>
+    </div>
+</div>
+
+<div class="card">
+    <h3 style="margin-top:0">Çıktı</h3>
+    <pre id="log">Henüz çalıştırılmadı.</pre>
+</div>
+
+<script>
+let poll;
+async function run(){
+    const cfg = {
+        days: +document.getElementById('days').value,
+        threshold: +document.getElementById('threshold').value,
+        top: +document.getElementById('top').value,
+        limit: +document.getElementById('limit').value,
+    };
+    const btn = document.getElementById('runBtn');
+    const st = document.getElementById('status');
+    const r = await fetch('/api/backtest/run', {method:'POST',
+        headers:{'Content-Type':'application/json'}, body: JSON.stringify(cfg)}).then(r=>r.json());
+    if(!r.ok){ st.textContent = ' ' + (r.error||'Başlatılamadı'); st.className='red'; return; }
+    btn.disabled = true; st.textContent = ' Çalışıyor… (birkaç dakika sürebilir)'; st.className='warn';
+    poll = setInterval(check, 2000);
+}
+async function check(){
+    const s = await fetch('/api/backtest/status').then(r=>r.json());
+    document.getElementById('log').textContent = s.log || '…';
+    if(!s.running){
+        clearInterval(poll);
+        document.getElementById('runBtn').disabled = false;
+        const st = document.getElementById('status');
+        st.textContent = ' ✓ Bitti'; st.className = 'ok';
+    }
+}
+</script>
+{% endblock %}

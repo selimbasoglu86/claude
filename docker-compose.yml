@@ -15,6 +15,7 @@ services:
     # image: freqtradeorg/freqtrade:stable_plot
     volumes:
       - "./user_data:/freqtrade/user_data"
+      - "./scripts:/freqtrade/scripts"
     # API/Web arayüzünü (FreqUI) localhost'ta yayınla
     ports:
       - "127.0.0.1:8080:8080"
@@ -23,6 +24,25 @@ services:
     command: >
       trade
       --logfile /freqtrade/user_data/logs/freqtrade.log
-      --db-url sqlite:////freqtrade/user_data/tradesv3.sqlite
       --config /freqtrade/user_data/config.json
       --strategy SampleStrategy
+
+  # Sade + grafikli özel panel (işlem takibi, parametre düzenleme, backtest)
+  webui:
+    build: ./webui
+    container_name: freqtrade-webui
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - "./user_data:/app/user_data"
+      - "./scripts:/app/scripts"
+      # Botu yeniden başlatmak ve backtest çalıştırmak için docker erişimi
+      - "/var/run/docker.sock:/var/run/docker.sock"
+    environment:
+      - FREQTRADE_CONTAINER=freqtrade
+      - STRATEGY=SampleStrategy
+      - USER_DATA_DIR=/app/user_data
+      - SCRIPTS_DIR=/app/scripts
+    depends_on:
+      - freqtrade

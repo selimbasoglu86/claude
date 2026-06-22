@@ -8,8 +8,10 @@ secrets.json
 
 # === Freqtrade kullanıcı verileri ===
 user_data/config.json
+user_data/backtest_pairs.json
 user_data/*.json
 !user_data/config.example.json
+!user_data/strategy_params.json
 user_data/logs/
 user_data/backtest_results/
 user_data/data/
