@@ -1,17 +1,20 @@
+# Docker CLI'yi resmi imajdan al (download.docker.com'a gerek kalmadan)
+FROM docker:27-cli AS dockercli
+
 FROM python:3.11-slim
 
-# Botu yönetebilmek için docker CLI (sadece istemci, statik binary)
-ARG DOCKER_VERSION=27.3.1
-RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
-    && curl -fsSL "https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_VERSION}.tgz" \
-       | tar -xz -C /tmp \
-    && mv /tmp/docker/docker /usr/local/bin/docker \
-    && rm -rf /tmp/docker \
-    && apt-get purge -y curl && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
+# Botu yönetebilmek için sadece docker istemcisi
+COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
 
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Bazı ağlar MITM proxy + özel CA kullanır; pip'in takılmaması için güvenilir host'lar.
+# (Açık internette bu satırlardan PIP_TRUSTED_HOST kısmını kaldırabilirsiniz.)
+RUN pip install --no-cache-dir \
+        --trusted-host pypi.org \
+        --trusted-host files.pythonhosted.org \
+        --trusted-host pypi.python.org \
+        -r requirements.txt
 
 COPY app.py .
 COPY templates ./templates
